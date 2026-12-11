@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sentinel Formicarium</title>
-<meta name="claude:search" content="A living 3D ant farm simulation rendered with three.js and WebGPU. Colonies of three real ant species dig tunnels grain by grain, raise brood from egg to adult, forage for seeds, sugar and insects, and grow their nest over simulated days. Run one colony or two rival colonies that skirmish and raid each other for brood. Visitors feed the colony, follow individual ants and read their life stories, and pour a virtual aluminium nest cast coloured by excavation date. Also known as a formicarium, ant farm or ant colony simulator.">
+<meta name="claude:search" content="A living 3D ant farm simulation rendered with three.js and WebGPU. Colonies of three real ant species dig tunnels grain by grain, raise brood from egg to adult, forage for seeds, sugar and insects, and grow their nest over simulated days. Run one colony or two rival colonies that skirmish and raid each other for brood. Seasons, day and night, rain, floods and snow shape colony life, with a generative documentary-style soundtrack. Visitors feed the colony, follow individual ants and read their life stories, and pour a virtual aluminium nest cast coloured by excavation date. Also known as a formicarium, ant farm or ant colony simulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -31,7 +31,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 </style>
 <div id="view"></div><div class="vign"></div>
 <header class="brand"><h1>Sentinel Formicarium</h1><div class="sub" id="spLine">A living ant farm</div>
-<div class="clock"><span class="pill" id="dayPill">Day 0</span><span class="pill" id="popPill">–</span><span class="pill" id="gpuPill">–</span></div></header>
+<div class="clock"><span class="pill" id="dayPill">Day 0</span><span class="pill" id="popPill">–</span><span class="pill" id="wxPill">–</span><span class="pill" id="gpuPill">–</span></div></header>
 
 <style>
 #panel{position:fixed;top:12px;right:12px;bottom:12px;width:336px;background:var(--panel);backdrop-filter:blur(18px) saturate(1.15);border:1px solid var(--line);border-radius:16px;overflow:auto;padding:4px 16px 16px;transition:transform .35s ease;scrollbar-width:thin;z-index:5}
@@ -57,6 +57,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 table.vs{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}table.vs td,table.vs th{padding:4px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}table.vs td:first-child{text-align:left;color:var(--dim)}table.vs i{font-style:normal;font-size:12px}
 th.k0{color:#e8a066}th.k1{color:#6fc3c9}.ctab{margin:10px 0 4px}.vsw{color:var(--acc);font-weight:600}
 .lab.k0{border-color:rgba(232,160,102,.7)}.lab.k1{border-color:rgba(111,195,201,.7)}#journal li.k0{border-left-color:#e8a066}#journal li.k1{border-left-color:#6fc3c9}
+.wxrow{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;align-items:center;margin-top:6px}#wheel{width:86px;height:86px}#wxText{margin:0;line-height:1.5}#wxText b{color:var(--ink);font-weight:600}
 .ramp.bycol{background:linear-gradient(90deg,#e0aa48 50%,#96bee8 50%)}
 .spc{text-align:left;display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:center;padding:7px 8px}
 .spc b{display:block;font-weight:600}.spc i{color:var(--dim);font-size:12.5px}.spc[aria-pressed=true] i{color:#3b2415}
@@ -96,6 +97,18 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:8px 0 2px;height:28p
   <div class="row"><button data-tool="seeds">Drop seeds</button><button data-tool="sugar">Sugar water</button><button data-tool="insect">Insect</button><button id="mist">Mist the soil</button></div>
   <label class="chk"><input type="checkbox" id="autoFeed" checked> Auto-feed when stores run low</label>
  </details>
+ <details open><summary>Seasons and weather</summary>
+  <div class="wxrow"><svg id="wheel" viewBox="0 0 100 100" aria-label="Season wheel"></svg><div id="wxText" class="note"></div></div>
+  <div class="row"><button id="wxRain">Rain shower</button><button id="wxStorm">Thunderstorm</button><button id="wxSkip">Next season</button></div>
+  <label class="chk"><input type="checkbox" id="tSeasons" checked> Seasons (off means endless summer)</label>
+  <label class="chk"><input type="checkbox" id="tDay" checked> Day and night</label>
+  <label class="chk"><input type="checkbox" id="tWx" checked> Random weather</label>
+ </details>
+ <details open><summary>Sound</summary>
+  <div class="row"><button id="sMusic" aria-pressed="false">Music</button><button id="sNature" aria-pressed="false">Nature sounds</button></div>
+  <label for="sVol" class="note">Volume</label><input type="range" id="sVol" min="0" max="100" value="60">
+  <p class="note">An original score composed live in your browser. It follows the season, the time of day and the weather, so it never plays the same way twice.</p>
+ </details>
  <details open><summary>Nest cast</summary>
   <p class="note">Pour virtual aluminium into every tunnel, the way myrmecologist Walter Tschinkel casts real nests, then lift the sand away. The metal is tinted by the day each grain was dug.</p>
   <div class="row"><button id="castBtn" aria-pressed="false">Pour the cast</button><button id="playCast" hidden>Replay the dig</button></div>
@@ -105,7 +118,7 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:8px 0 2px;height:28p
  <details open><summary>View</summary>
   <div class="row"><button id="tPher" aria-pressed="false">Pheromone trails</button><button id="tLab" aria-pressed="true">Chamber labels</button><button id="tDof" aria-pressed="true">Macro focus</button><button id="closeV">Close-up</button><button id="resetV">Whole farm</button></div>
   <p class="note">Drag to orbit, scroll or pinch to zoom, right-drag to pan. Tap any ant to read its life story.</p>
-  <div class="row"><button id="hideUI">Hide all menus</button></div><p class="keys"><kbd>N</kbd> notebook · <kbd>H</kbd> hide or show all menus · <kbd>Esc</kbd> close the ant card</p>
+  <div class="row"><button id="hideUI">Hide all menus</button></div><p class="keys"><kbd>N</kbd> notebook · <kbd>H</kbd> hide or show all menus · <kbd>M</kbd> music · <kbd>Esc</kbd> close the ant card</p>
  </details>
  <details open><summary>Census</summary><div id="census"></div><canvas id="spark" width="600" height="128" aria-label="Population over time"></canvas><div class="sparkL" id="sparkL"></div></details>
  <details><summary>Who's who</summary><div class="guide">
@@ -117,7 +130,7 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:8px 0 2px;height:28p
   <div><b>Brood.</b> Egg, then larva (fed protein by nurses), then pupa. <i>Lasius</i> pupae spin silk cocoons; harvester-ant pupae stay naked and darken before they hatch.</div>
  </div></details>
  <details open><summary>Field journal</summary><ol id="journal"></ol></details>
- <p class="foot" id="foot">The farm saves in this browser and keeps growing when you return. <a href="v1/index.html" style="color:var(--acc)">Play the first version</a></p>
+ <p class="foot" id="foot">The farm saves in this browser and keeps growing when you return. Earlier versions: <a href="v1/index.html" style="color:var(--acc)">v1</a> · <a href="v2/index.html" style="color:var(--acc)">v2</a></p>
 </aside>
 <button id="ptoggle" aria-controls="panel" aria-expanded="true">Notebook</button>
 <button id="uiBack" hidden>Show interface</button>
@@ -146,7 +159,7 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:8px 0 2px;height:28p
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three/webgpu';
-import { pass, uniform } from 'three/tsl';
+import { pass, uniform, texture, vec4, mix, float } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -188,6 +201,7 @@ const SPECIES={
   blurb:'The red harvester of western grasslands. Digs deep, nearly vertical shafts, stores seeds in granaries, and carries one of the most potent stings of any insect.'}
 };
 const CHN={royal:'Royal chamber',nursery:'Nursery',granary:'Granary',rest:'Resting chamber'};
+SPECIES.lasius.diurnal=.3;SPECIES.tetra.diurnal=.4;SPECIES.messor.diurnal=.75;SPECIES.pogo.diurnal=.95;
 const CTAG=[{n:'West',hex:'#e8a066',rgb:[232,160,102]},{n:'East',hex:'#6fc3c9',rgb:[111,195,201]}];
 
 /* ================= state ================= */
@@ -195,12 +209,56 @@ let S=null;
 const mat=new Uint8Array(N),loose=new Uint8Array(N),orig=new Uint8Array(N),rockT=new Float32Array(N),cls=new Uint8Array(N),nav=new Uint8Array(N),
  chMap=new Int32Array(N),digDay=new Float32Array(N),digBy=new Uint8Array(N),alarm=new Float32Array(N);
 const TR=[new Float32Array(N),new Float32Array(N)];
+const M=new Float32Array(N),WT=new Float32Array(N),inW=new Uint8Array(N);let wl=[];const PERM=[0,.55,1,.4,.06,0,1.2];
 const base=new Int16Array(W),top=new Int16Array(W),gl=new Int16Array(W);
 let worldVer=0,clock=0,simAcc={ca:0,meet:0,ph:0,plan:0,stim:0},layoutDirty=true,minBase=0;
 const pending=[];const antIdx=new Map(),broodIdx=new Map();
 let R=null; // renderer bridge
 const spOf=k=>SPECIES[S.C[k].sp],SPa=a=>spOf(a.k),twOf=k=>1.4+.43*spOf(k).len;
 const rival=()=>S.mode==='rival'&&S.C.length>1;
+
+/* ================= seasons, temperature, weather, water ================= */
+const YEAR=96,SEASONS=['Spring','Summer','Autumn','Winter'];
+const env={ts:20,td:15,day:1,season:0,winter:false,hour:12,mean:20};
+const doy=()=>(((S.day+S.soff)%YEAR)+YEAR)%YEAR;
+function updateEnv(){const h=((((S.day+S.toff)%1)+1)%1)*24;env.hour=h;env.day=S.daynight?clamp(Math.sin(Math.PI*(h-6)/12)*1.3,0,1):1;
+ if(S.seasons){const d=doy(),c=Math.cos(2*Math.PI*(d-36)/YEAR);env.season=Math.floor(d/24)%4;env.mean=11+13*c;env.td=11+6*Math.cos(2*Math.PI*(d-46)/YEAR);
+  env.ts=env.mean+(6+2*c)*(S.daynight?Math.sin(Math.PI*(h-9)/12):0)}else{env.season=1;env.mean=23;env.td=20;env.ts=23+(S.daynight?4*Math.sin(Math.PI*(h-9)/12):0)}
+ if(S.wx.rain>0)env.ts-=4*S.wx.rain;env.winter=S.seasons&&env.mean<5}
+const Tat=(x,y)=>{const dep=Math.max(0,base[clamp(x|0,0,W-1)]-y);return env.td+(env.ts-env.td)*Math.exp(-dep/35)};
+const activity=T=>T<2?.08:clamp(.12+(T-4)/17,.1,1.12)*(T>38?clamp(1-(T-38)/6,.2,1):1);
+const devRate=T=>clamp((T-8)/12,0,1.4);
+function startWx(kind){const wx=S.wx;if(env.ts<1.5&&env.winter)kind='snow';wx.kind=kind;wx.storm=kind==='storm';wx.rain=kind==='storm'?rnd(.8,1):kind==='snow'?rnd(.4,.7):rnd(.3,.55);wx.left=kind==='storm'?rnd(.1,.2):rnd(.12,.35);
+ const f={rain:['Rain','Water soaks down through the soil. Sand drains fast and clay holds water, so watch the dark wetting front slow when it reaches the clay band.'],storm:['Thunderstorm!','Rain is falling faster than the soil can absorb it. Runoff gathers in low spots and pours down the entrances.'],snow:['Snowfall','A blanket of snow insulates the soil, keeping the overwintering colony from freezing.']}[kind];
+ if(!S.flags['wx'+kind]){S.flags['wx'+kind]=1;logE(f[0],f[1],null)}}
+function weather(dt){const wx=S.wx,dd=dt/DAY;
+ if(wx.left>0){wx.left-=dd;if(wx.left<=0){wx.left=0;wx.rain=0;wx.storm=false;wx.lastRain=S.day}}
+ else if(S.wxAuto&&Math.random()<dd*[.42,.26,.34,.3][S.seasons?env.season:1])startWx(env.winter?'snow':Math.random()<(env.season===1?.4:.15)?'storm':'rain');
+ if(wx.rain>0&&wx.kind==='snow'&&env.ts<1.5)wx.snow=Math.min(1,wx.snow+dd*wx.rain*3);
+ if(wx.snow>0&&env.ts>1.5){const m=Math.min(wx.snow,dd*(env.ts-1.5)*.12);wx.snow-=m;wx.melt+=m*40;if(wx.snow<=0&&!S.flags.melt){S.flags.melt=1;logE('Snowmelt','Melting snow soaks into the thawing ground and wets the soil for spring digging.',null)}}}
+const markW=c=>{if(!inW[c]){inW[c]=1;wl.push(c)}};
+function waterStep(){const wx=S.wx,liquid=wx.rain>0&&env.ts>1.5;
+ let inp=liquid?wx.rain*(wx.storm?.019:.012):0;if(wx.melt>0){const m=Math.min(wx.melt,.6);inp+=m/W;wx.melt-=m}
+ if(inp>0)for(let x=1;x<W-1;x++){const y=top[x]+1;if(y<H-1){const c=y*W+x;if(!mat[c]){WT[c]+=inp;markW(c)}}}
+ if(!wl.length)return;const cur=wl;wl=[];for(const c of cur)inW[c]=0;cur.sort((a,b)=>a-b);let tun=0;
+ for(const c of cur){let w=WT[c];if(w<=.0005||mat[c]){WT[c]=0;continue}const x=c%W;
+  if(c>=W){const b=c-W;if(mat[b]){if(mat[b]!==ROCK){const pm=loose[b]?1.1:PERM[mat[b]],a=Math.min(w,.012*pm*(1-M[b]));M[b]+=a;w-=a}}
+   else if(WT[b]<1){const m=Math.min(w,1-WT[b]);WT[b]+=m;w-=m;markW(b)}}
+  if(w>.004){const d0=Math.random()<.5?1:-1;for(const sd of[d0,-d0]){const nx=x+sd;if(nx<0||nx>=W)continue;const n=c+sd;
+    if(mat[n]){if(mat[n]!==ROCK){const pm=loose[n]?1:PERM[mat[n]],a=Math.min(w,.004*pm*(1-M[n]));M[n]+=a;w-=a}continue}
+    const d=(w-WT[n])*.32;if(d>0){WT[n]+=d;w-=d;markW(n)}}}
+  if(cls[c]===0)w-=.0003*(1+env.day);else if(w>.5)tun++;
+  if(w>.0005){WT[c]=w;markW(c)}else WT[c]=0}
+ if(tun>25&&!S.flags.flood){S.flags.flood=1;logE('Flood!','Water is pouring down the entrance faster than the soil can drink it. The lowest tunnels fill first.',null)}}
+function moistStep(){const dr=.0007+.0015*env.day*(env.ts>15?1:.4);
+ for(let y=1;y<H;y++){const r=y*W;for(let x=0;x<W;x++){const c=r+x;let m=M[c];if(m<=.002){if(m)M[c]=0;continue}if(!mat[c]){M[c]=0;continue}
+  const b=c-W;if(m>.3&&mat[b]&&mat[b]!==ROCK){const pm=loose[b]?1:PERM[mat[b]],q=Math.min((m-.3)*.3*pm,1-M[b]);if(q>0){M[b]+=q;m-=q}}
+  m-=y>=top[x]-2?dr*3:dr*.25;M[c]=m<0?0:m}}}
+function initMoist(){WT.fill(0);inW.fill(0);wl=[];for(let c=0;c<N;c++){const x=c%W,y=c/W|0;M[c]=mat[c]&&mat[c]!==ROCK?.16+.14*clamp((base[x]-y)/120,0,1):0}}
+const dryIdx=()=>{const o=[];for(let c=0;c<N;c++)if(nav[c]&&WT[c]<.12)o.push(c);return o};
+function mistSoil(){for(let x=0;x<W;x++)for(let y=top[x];y>top[x]-22&&y>0;y--){const c=y*W+x;if(mat[c]&&mat[c]!==ROCK)M[c]=Math.min(1,M[c]+.45)}}
+function skipSeason(){const d=doy();S.soff+=24-(d%24)+.02;updateEnv();S.lastSeason=null}
+function seasonLog(si){const t=[['Spring awakening','The soil warms. Workers stream back to the surface, the queen resumes laying and overwintered larvae start growing again.'],['Summer','Warm soil speeds brood development. This is the season of growth, and of nuptial flights on humid afternoons after rain.'],['Autumn','Days shorten and the soil cools. Colonies rear fewer new workers and fatten the ones they have.'],['Winter hibernation','Workers cluster in the deepest chambers with the queen and the overwintering larvae. Egg laying stops until spring.']][si];logE(t[0],t[1],null)}
 
 /* ================= terrain ================= */
 function genTerrain(seed,nEnt){
@@ -341,14 +399,14 @@ function plan(k){const C=S.C[k],sp=spOf(k);
 function removeCell(c,k){const m=mat[c];mat[c]=0;loose[c]=0;nav[c]=1;digDay[c]=S.day;digBy[c]=k+1;pending.push(c);S.C[k].col.pellets++;const id=chMap[c];if(id){const ch=chById(id);if(ch)ch.dug++}return m}
 function nearEntAll(x){let b=null,bd=1e9;for(const C of S.C)for(const e of C.ents){const d=Math.abs(e.x-x);if(d<bd){bd=d;b=e}}return b}
 function dropGrain(x,m){x=clamp(Math.round(x),2,W-3);if(protX(x)){const e=nearEntAll(x);x+=x<e.x?-5:5}const y=top[x]+1;if(y>=H-4)return false;const c=y*W+x;if(mat[c])return false;
- mat[c]=m;loose[c]=1;nav[c]=0;pending.push(c);if(top[x]<y)top[x]=y;return true}
+ mat[c]=m;loose[c]=1;nav[c]=0;WT[c]=0;M[c]=.2;pending.push(c);if(top[x]<y)top[x]=y;return true}
 const canFall=(x,y)=>x>=0&&x<W&&y>=0&&y>=base[x]&&!mat[y*W+x];
 function settle(){const flip=(S.t*10|0)&1;
  for(let y=minBase;y<H-1;y++)for(let i=0;i<W;i++){const x=flip?i:W-1-i,c=y*W+x;if(!loose[c])continue;
   if(protX(x)){mat[c]=0;loose[c]=0;pending.push(c);continue}
   if(canFall(x,y-1)){mv(c,c-W);continue}const d=Math.random()<.5?1:-1;
   for(const s of[d,-d]){const nx=x+s;if(nx<0||nx>=W||mat[y*W+nx])continue;if(canFall(nx,y-1)&&Math.random()<.6){mv(c,c-W+s);break}const n2=x+2*s;if(n2>=0&&n2<W&&!mat[y*W+n2]&&canFall(n2,y-1)&&Math.random()<.22){mv(c,c-W+2*s);break}}}}
-function mv(c,n){mat[n]=mat[c];loose[n]=1;mat[c]=0;loose[c]=0;nav[n]=0;pending.push(c,n)}
+function mv(c,n){mat[n]=mat[c];loose[n]=1;M[n]=M[c];M[c]=0;mat[c]=0;loose[c]=0;nav[n]=0;WT[n]=0;pending.push(c,n)}
 
 /* ================= ants ================= */
 function spawnAnt(k,c,x,y,sz){const sp=spOf(k);x=clamp(x,3,W-3);if(!y)y=gl[x|0]+1.5;
@@ -356,7 +414,7 @@ function spawnAnt(k,c,x,y,sz){const sp=spOf(k);x=clamp(x,3,W-3);if(!y)y=gl[x|0]+
  const a={id:S.nid++,k,c,s,x,y,h:rnd(-3,3),age:0,life:c==='Q'?1e9:rnd(300,720),task:null,st:'',t:0,tt:0,carry:null,crop:0,fid:0,bid:0,food:0,fm:0,cid:0,ch:0,pause:0,wt:0,wa:0,mv:0,fight:null,fcd:0,
   gait:rnd(0,6),side:Math.random()<.5?-1:1,jx:rnd(-.22,.22),jy:rnd(-.22,.22),bio:{born:S.day,hist:[],pel:0,food:0,brood:0,dist:0,fights:0,wins:0,capt:null,name:antName()},rh:0,dx:0,dy:1,ox:0,oy:0,anim:0,dig:0,groom:0};
  a.rh=a.h;S.ants.push(a);antIdx.set(a.id,a);return a}
-const spd=a=>SPa(a).speed*Math.pow(a.s,.25)*(a.carry?.78:1)*(a.c==='Q'?.4:1)*(a.age<3&&a.c!=='Q'?.6:1)*(a.c==='M'?.85:1)*(a.task==='raid'||a.task==='defend'?1.15:1);
+const spd=a=>SPa(a).speed*Math.pow(a.s,.25)*(a.carry?.78:1)*(a.c==='Q'?.4:1)*(a.age<3&&a.c!=='Q'?.6:1)*(a.c==='M'?.85:1)*(a.task==='raid'||a.task==='defend'?1.15:1)*activity(Tat(a.x,a.y))*(WT[ci(a.x,a.y)]>.5?.4:1);
 function steer(a,tx,ty,dt,rate=8){const d=angDiff(a.h,Math.atan2(ty-a.y,tx-a.x));a.h+=clamp(d,-rate*dt,rate*dt)}
 const TRY=[.45,-.45,.9,-.9,1.4,-1.4,2,-2,2.6,-2.6];
 function move(a,dist){if(dist<=0)return false;let nx=a.x+Math.cos(a.h)*dist,ny=a.y+Math.sin(a.h)*dist;
@@ -366,7 +424,7 @@ function move(a,dist){if(dist<=0)return false;let nx=a.x+Math.cos(a.h)*dist,ny=a
 const DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];
 function follow(a,f,dt,mul=1){const c=ci(a.x,a.y),dc=f.d[c];if(dc===65535){wander(a,dt,.7);return dc}if(dc===0)return 0;
  const x=c%W,y=c/W|0;let best=-1,bv=dc;
- for(let k=0;k<8;k++){const nx=x+DX[k],ny=y+DY[k];if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(!nav[n])continue;if(k>=4&&(!nav[y*W+nx]||!nav[ny*W+x]))continue;const v=f.d[n]+(k>=4?.45:0);if(v<bv){bv=v;best=n}}
+ for(let k=0;k<8;k++){const nx=x+DX[k],ny=y+DY[k];if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(!nav[n])continue;if(WT[n]>.6&&WT[c]<.6)continue;if(k>=4&&(!nav[y*W+nx]||!nav[ny*W+x]))continue;const v=f.d[n]+(k>=4?.45:0);if(v<bv){bv=v;best=n}}
  if(best<0){wander(a,dt,.7);return dc}
  steer(a,best%W+.5+a.jx,(best/W|0)+.5+a.jy,dt,10);a.h+=(Math.random()-.5)*dt*2.5;move(a,spd(a)*dt*mul);return dc}
 function wander(a,dt,mul=.6){a.wt-=dt;if(a.wt<=0){a.wa=rnd(-2.4,2.4);a.wt=rnd(.25,1.1)}a.h+=a.wa*dt;move(a,spd(a)*dt*mul)}
@@ -378,20 +436,25 @@ const queen=k=>S.ants.find(a=>a.c==='Q'&&a.k===k);
 const royal=k=>S.chambers.find(c=>c.type==='royal'&&c.k===k);
 const readyOf=(k,t)=>S.chambers.filter(c=>c.k===k&&c.type===t&&chReady(c));
 const pileOf=k=>S.C[k].pile;
-function wantCh(b){const k=b.k,roy=royal(k),q=queen(k);if(b.st===0){return roy&&chReady(roy)?roy.id:-1}
- const ns=readyOf(k,'nursery');if(ns.length){let best=ns[0],bn=1e9;for(const n of ns){const v=S.brood.filter(z=>z.ch===n.id).length/n.total;if(v<bn){bn=v;best=n}}return b.want&&ns.some(n=>n.id===b.want)?b.want:(b.want=best.id)}
- return roy&&chReady(roy)?roy.id:-1}
+function wantCh(b){const k=b.k,roy=royal(k);const dry=c=>c&&chReady(c)&&(c.wet||0)<.25;const mine=S.chambers.filter(c=>c.k===k&&dry(c));
+ if(env.winter&&mine.length)return mine.reduce((p,q)=>q.cy<p.cy?q:p).id;
+ const high=()=>mine.length?mine.reduce((p,q)=>q.cy>p.cy?q:p).id:-1,home=()=>dry(roy)?roy.id:chReady(roy)?high():-1;
+ if(b.st===0)return home();
+ const ns=readyOf(k,'nursery').filter(dry);if(ns.length){let best=ns[0],bn=1e9;for(const n of ns){const v=S.brood.filter(z=>z.ch===n.id).length/n.total;if(v<bn){bn=v;best=n}}return b.want&&ns.some(n=>n.id===b.want)?b.want:(b.want=best.id)}
+ return home()}
 const needsMove=b=>!b.by&&b.ch!==wantCh(b);
 
 /* stimuli & thresholds (response-threshold model) */
 let stim=[{},{}],cnt=[{},{}];
-function updStim(){for(const C of S.C){const k=C.k,sp=spOf(k),st=stim[k]={},cn=cnt[k]={nurse:0,dig:0,forage:0,attend:0,midden:0,mill:0,guard:0,rest:0,defend:0,raid:0};
+function updStim(){for(const ch of S.chambers){let n=0,w=0;bboxEach(ch,(x,y,c)=>{if(chMap[c]===ch.id){n++;if(WT[c]>.45)w++}});ch.wet=n?w/n:0;if(ch.wet>.25&&!S.flags.rescue){S.flags.rescue=1;logE('Brood rescue!','A chamber is flooding. Nurses grab eggs, larvae and pupae and carry them up to the highest dry chamber, exactly what real colonies do when water comes in.',ch.k)}}
+ for(const C of S.C){const k=C.k,sp=spOf(k),st=stim[k]={},cn=cnt[k]={nurse:0,dig:0,forage:0,attend:0,midden:0,mill:0,guard:0,rest:0,defend:0,raid:0};
   for(const a of S.ants)if(a.k===k&&a.task)cn[a.task]=(cn[a.task]||0)+1;
   const w=adults(k),act=actFronts(k).length,roy=royal(k),myB=S.brood.filter(b=>b.k===k),mv=myB.filter(needsMove).length,col=C.col;
   st.dig=act?clamp((desiredArea(k)-C.area)/(desiredArea(k)*.22),0,1.1)+(chReady(roy)?0:.9):0;
-  st.nurse=myB.length?clamp(myB.length/(cn.nurse*7+3)+mv*.2,0,1.8):0;
+  st.nurse=myB.length?clamp(myB.length/(cn.nurse*7+3)+mv*(S.chambers.some(c=>c.k===k&&c.wet>.25)?.5:.2),0,1.8):0;
   const hunger=clamp(1-col.sugar/(w*.22+6),0,1)*.7+clamp(1-col.protein/(myB.length*.1+4),0,1)*.5+(sp.seeds?clamp(1-col.seeds/25,0,1)*.4:0);
   st.forage=(.1+hunger+(S.foods.some(f=>f.found&&f.n>0)?.7:0)+(S.foods.length?.2:0))*(chReady(roy)?1:.35);
+  {const wetNow=S.wx.rain>0&&env.ts>1.5;st.forage*=(wetNow||env.winter?0:1)*(1-sp.diurnal*(1-env.day))*clamp((env.ts-7)/8,0,1);if(env.winter){st.dig=0;st.guard*=.3;st.mill*=.3}else if(S.day-S.wx.lastRain<1.2&&!wetNow)st.dig*=1.35}
   st.attend=queen(k)?.inR?clamp(.7-cn.attend*.16,0,.7):0;
   st.midden=S.corpses.some(c=>!c.mid&&!c.by&&territory(c.x)===k)?1.2:col.husk>6?.45:0;
   st.mill=sp.seeds&&readyOf(k,'granary').length&&col.seeds>0?clamp(col.seeds/18,.25,1):0;
@@ -422,6 +485,7 @@ function stepAnt(a,dt){
  if(!navAt(a.x,a.y))rescue(a);
  if(a.fcd>0)a.fcd-=dt;
  if(a.fight)return stepFight(a,dt);
+ if(WT[ci(a.x,a.y)]>.55){a.dig=0;a.pause=0;follow(a,field('dry',dryIdx),dt,.9);return}
  if(a.pause>0){a.pause-=dt;return}
  a.dig=0;a.groom=0;
  if(a.c==='Q')return stepQueen(a,dt);
@@ -442,7 +506,7 @@ function tDig(a,dt){const f=frById(a.fid),C=S.C[a.k];
  if(!f||f.done){endTask(a);return}
  if(a.st==='go'){const fd=frField(f);if(fd.n===0){digCand(f,a);if(f.done){endTask(a);return}}const d=follow(a,fd,dt);if(d<=2||d===0)a.st='seek';if(a.t>60)endTask(a);return}
  if(a.st==='seek'){const c=digCand(f,a);if(c<0){a.st='go';if(f.done)endTask(a);return}const cx=c%W+.5,cy=(c/W|0)+.5,dd=Math.hypot(cx-a.x,cy-a.y);
-  if(dd<2){a.h=Math.atan2(cy-a.y,cx-a.x);a.st='bite';a.dc=c;a.t=0;a.tt=1.4*MAT[mat[c]].h*(1.35-.6*S.moist)*rnd(.8,1.2)}else{steer(a,cx,cy,dt,10);if(!move(a,spd(a)*dt*.7))a.tt2=(a.tt2||0)+dt;if((a.tt2||0)>2.5){a.tt2=0;a.st='go'}}return}
+  if(dd<2){a.h=Math.atan2(cy-a.y,cx-a.x);a.st='bite';a.dc=c;a.t=0;a.tt=1.4*MAT[mat[c]].h*(1.4-.75*M[c])*rnd(.8,1.2)}else{steer(a,cx,cy,dt,10);if(!move(a,spd(a)*dt*.7))a.tt2=(a.tt2||0)+dt;if((a.tt2||0)>2.5){a.tt2=0;a.st='go'}}return}
  if(a.st==='bite'){a.dig=1;if(a.t>=a.tt){const c=a.dc;if(mat[c]&&mat[c]!==ROCK&&!loose[c]){a.carry={k:'pel',m:removeCell(c,a.k)};a.st='haul'}else a.st='seek'}}}
 function tNurse(a,dt){const k=a.k,P=pileOf(k);
  if(a.st==='toItem'){const b=broodIdx.get(a.bid);if(!b||b.by||b.k!==k||!needsMove(b)){a.st='tend';a.tt=rnd(20,40);return}
@@ -457,6 +521,7 @@ function tNurse(a,dt){const k=a.k,P=pileOf(k);
  const d=follow(a,chField(ch),dt);if(d===0){if(a.tb){const b=broodIdx.get(a.tb);if(!b||b.by){a.tb=0;return}if(goPoint(a,b.px,b.py,dt)<1.3){a.pause=rnd(1.2,2.6);a.tb=0;a.dig=1}}
   else if(Math.random()<dt*.5){const bs=S.brood.filter(b=>b.ch===ch.id&&!b.by);if(bs.length)a.tb=bs[Math.random()*bs.length|0].id}else{if(!inShape(ch,a.x,a.y))steer(a,ch.cx,ch.cy,dt);wander(a,dt,.35)}}}
 function tForage(a,dt){const sky=cls[ci(a.x,a.y)]===0,k=a.k,P=pileOf(k);
+ if((S.wx.rain>0&&env.ts>1.5||env.winter||env.ts<6)&&(a.st==='out'||a.st==='search'||a.st==='app'||a.st==='back')){if(sky)a.st='home';else{endTask(a);return}}
  if(a.st==='out'){if(sky){a.st='search';const e=nearEnt(k,a.x);a.h=a.x>e.x?rnd(-.4,.4):Math.PI+rnd(-.4,.4)}else follow(a,surfField(),dt);return}
  if(a.st==='search'){a.tt-=dt;const fd=nearFood(a,6);if(fd){a.st='app';a.food=fd.id;return}
   if(sky){const s=a.h,l=trailAt(k,a.x+Math.cos(s+.7)*3,a.y+Math.sin(s+.7)*3),r=trailAt(k,a.x+Math.cos(s-.7)*3,a.y+Math.sin(s-.7)*3),m=trailAt(k,a.x+Math.cos(s)*3,a.y+Math.sin(s)*3);
@@ -491,6 +556,7 @@ function tMill(a,dt){const k=a.k,col=S.C[k].col,gr=readyOf(k,'granary')[0];a.tt-
   else{a.dig=(a.t%1)<.5?1:0;if(!inShape(gr,a.x,a.y))steer(a,gr.cx,gr.cy,dt);wander(a,dt,.25)}}}
 function tGuard(a,dt){a.tt-=dt;if(a.tt<0){endTask(a);return}if(follow(a,entField(a.k),dt)===0){a.h=lerp(a.h,Math.PI/2,.05);if(Math.random()<dt*.3)a.pause=rnd(1,3)}}
 function tRest(a,dt){const k=a.k;a.tt-=dt;if(a.tt<0){endTask(a);return}let ch=chById(a.ch);
+ if(env.winter){const cs=S.chambers.filter(c=>c.k===k&&chReady(c)&&(c.wet||0)<.25);const dp=cs.length?cs.reduce((p,q)=>q.cy<p.cy?q:p):null;if(dp&&ch!==dp){ch=dp;a.ch=dp.id;a.st='go'}}
  if(!ch||ch.k!==k||!chReady(ch)){const rs=readyOf(k,'rest');const cs=rs.length?rs:S.chambers.filter(c=>c.k===k&&chReady(c));ch=cs.length?cs[Math.random()*cs.length|0]:null;a.ch=ch?.id||0}
  if(!ch){if(cls[ci(a.x,a.y)]===0&&Math.random()<.02){a.pause=rnd(1,3);return}wander(a,dt,.35);return}
  if(a.st==='go'){if(follow(a,chField(ch),dt)===0){a.st='walk';a.tx=ch.cx+rnd(-ch.rx*.75,ch.rx*.75);a.ty=ch.cy-ch.ry*.3}return}
@@ -565,29 +631,32 @@ function meetings(){const g=new Map();for(const a of S.ants){if(a.st==='fly')con
 
 /* ================= biology ================= */
 function biology(dt){const dd=dt/DAY,prev=S.day|0;S.day+=dd;S.moist=Math.max(0,S.moist-dd*.08);
- for(let i=S.brood.length-1;i>=0;i--){const b=S.brood[i],sp=spOf(b.k),col=S.C[b.k].col,dev=sp.dev;b.age+=dd;
+ for(let i=S.brood.length-1;i>=0;i--){const b=S.brood[i],sp=spOf(b.k),col=S.C[b.k].col,dev=sp.dev,rT=S.seasons?devRate(Tat(b.px,b.py)):1;b.age+=dd*rT;
+  if(WT[ci(b.px,b.py)]>.7&&!b.by){b.wet=(b.wet||0)+dd;if(b.wet>.5){S.brood.splice(i,1);broodIdx.delete(b.id);layoutDirty=true;if(!S.flags.drown){S.flags.drown=1;logE('Brood lost to the flood','Not every egg and larva was carried out in time. Real colonies lose brood to floods too, which is one reason nests in wet ground sit under raised mounds.',b.k)}continue}}else if(b.wet)b.wet=Math.max(0,b.wet-dd);
   if(b.st===0&&b.age>=dev.egg*b.kf){b.st=1;b.age=0;b.g=0;layoutDirty=true;if(!S.flags.larva){S.flags.larva=1;logE('Eggs hatch into larvae','Larvae are legless grubs that cannot feed themselves. Nurses bring them protein.',b.k)}}
-  else if(b.st===1){const lone=adults(b.k)<3,fed=col.protein>0?1:lone?.6:.15;b.g+=dd*fed;if(!lone||col.protein>0)col.protein-=dd*.035*fed;
+  else if(b.st===1){const lone=adults(b.k)<3,fed=col.protein>0?1:lone?.6:.15;b.g+=dd*fed*rT;if(!lone||col.protein>0)col.protein-=dd*.035*fed*rT;
    if(col.protein<=0&&!lone&&Math.random()<dd*.04){S.brood.splice(i,1);broodIdx.delete(b.id);layoutDirty=true;continue}
    if(b.g>=dev.larva*b.kf){b.st=2;b.age=0;layoutDirty=true;const w=adults(b.k);
-    const mature=S.day>100&&w>=85&&col.protein>3;b.cas=mature&&Math.random()<.2?(Math.random()<.45?'g':'m'):(sp.majorP&&Math.random()<sp.majorP*(col.protein>4?1:.4)?'M':'w');
+    const mature=S.day>100&&w>=85&&col.protein>3&&(!S.seasons||env.season<=1);b.cas=mature&&Math.random()<.2?(Math.random()<.45?'g':'m'):(sp.majorP&&Math.random()<sp.majorP*(col.protein>4?1:.4)?'M':'w');
     if(!S.flags.pupa){S.flags.pupa=1;logE('First pupae',sp.cocoon?'Lasius larvae spin silk cocoons before pupating; nurses help pull them free at hatching.':'These pupae are naked and turn from white to brown as they mature.',b.k)}}}
   else if(b.st===2&&b.age>=dev.pupa*b.kf&&!b.by){eclose(b);S.brood.splice(i,1);broodIdx.delete(b.id);layoutDirty=true}}
- for(const a of S.ants){if(a.st==='fly')continue;a.age+=dd;if(a.c!=='Q'&&(a.age>a.life||Math.random()<dd*.0035*(S.C[a.k].col.starving?7:1)*(a.c==='m'?3:1)))killAnt(a)}
+ for(const a of S.ants){if(a.st==='fly')continue;a.age+=dd;if(a.c!=='Q'&&(a.age>a.life||Math.random()<dd*.0035*(S.C[a.k].col.starving?(env.winter?1.6:7):1)*(a.c==='m'?3:1)))killAnt(a)}
  const cap=rival()?MAXA/2:MAXA;
  for(const C of S.C){const k=C.k,col=C.col,sp=spOf(k),w=adults(k),q=queen(k),nb=S.brood.filter(b=>b.k===k).length,na=S.ants.filter(a=>a.k===k).length;
-  col.sugar-=dd*(w*.02+(q?.15:0)+nb*.006);col.starving=col.sugar<=0;if(col.sugar<0)col.sugar=0;if(col.protein<0)col.protein=0;
+  col.sugar-=dd*activity(env.td)*(env.winter?.3:1)*(w*.02+(q?.15:0)+nb*.006);col.starving=col.sugar<=0;if(col.sugar<0)col.sugar=0;if(col.protein<0)col.protein=0;
   if(q){const room=na+nb<cap&&nb<w*1.6+14;const ff=w<3?.5:clamp(col.sugar/4,0,1)*.6+clamp(col.protein/3,0,1)*.4;
-   col.eggAcc+=dd*(2.4+w*.1)*sp.eggK*ff*(room?1:0)*(q.inR||!chReady(royal(k))?1:.3);
+   col.eggAcc+=dd*(2.4+w*.1)*sp.eggK*ff*(room?1:0)*(q.inR||!chReady(royal(k))?1:.3)*(S.seasons?devRate(Tat(q.x,q.y))*(env.winter?0:1):1);
    while(col.eggAcc>=1){col.eggAcc--;col.protein-=.04;addBrood(k,0,q.x-Math.cos(q.h)*q.s*1.6,q.y)}}
   const al=S.ants.filter(a=>a.k===k&&(a.c==='g'||a.c==='m')&&a.st!=='fly');
-  if(!col.flight&&al.length>=6&&Math.random()<dd*.3){col.flight=true;col.flights++;logE('Nuptial flight!','On a warm, humid day the winged queens and males pour out and take to the air together. Gynes that mate will try to found colonies of their own.',k)}
+  const flyWx=S.seasons?env.season===1&&env.hour>12&&env.hour<20&&S.wx.rain===0&&S.day-S.wx.lastRain<1.5&&env.ts>17:S.wx.rain===0;
+  if(!col.flight&&al.length>=6&&flyWx&&Math.random()<dd*(S.seasons?1.5:.3)){col.flight=true;col.flights++;logE('Nuptial flight!','On a warm afternoon after rain the winged queens and males pour out and take to the air together, often in step with every colony of their species for miles around. Gynes that mate will try to found colonies of their own.',k)}
   if(col.flight&&!al.length)col.flight=false;
   if(!q&&!w&&!C.dead){C.dead=true;logE(`The ${C.name} is gone`,'With no queen and no workers left the colony has collapsed. Its empty tunnels remain in the sand.',k)}
-  if(S.autoFeed&&!C.dead){col.feedT+=dd;if(col.feedT>2.5){col.feedT=0;const fx=()=>rival()?rnd(C.x0+8,C.x1-22):undefined;
+  if(S.autoFeed&&!C.dead&&!env.winter){col.feedT+=dd;if(col.feedT>2.5){col.feedT=0;const fx=()=>rival()?rnd(C.x0+8,C.x1-22):undefined;
     if(col.sugar<5+w*.12&&sp.pref.sugar>.4||col.sugar<2)addFood('sugar',fx());if(col.protein<4+nb*.1)addFood('insect',fx());if(sp.seeds&&col.seeds<16)addFood('seeds',fx())}}}
- if(rival()&&S.autoFeed){S.contestT=(S.contestT||0)+dd;if(S.contestT>6){S.contestT=0;addFood(Math.random()<.5?'insect':'sugar',W/2+rnd(-14,14));if(!S.flags.contest){S.flags.contest=1;logE('Food in no-ant\'s-land','A rich find sits between the two nests. Foragers from both colonies will meet over it.',null)}}}
- raidCheck(dd);
+ if(rival()&&S.autoFeed&&!env.winter){S.contestT=(S.contestT||0)+dd;if(S.contestT>6){S.contestT=0;addFood(Math.random()<.5?'insect':'sugar',W/2+rnd(-14,14));if(!S.flags.contest){S.flags.contest=1;logE('Food in no-ant\'s-land','A rich find sits between the two nests. Foragers from both colonies will meet over it.',null)}}}
+ if(!env.winter)raidCheck(dd);
+ {const si=S.seasons?env.season:-1;if(si!==S.lastSeason){if(S.lastSeason!=null&&si>=0)seasonLog(si);S.lastSeason=si}}
  if((S.day|0)!==prev){const row=[S.day|0];for(const C of S.C)row.push(adults(C.k),S.brood.filter(b=>b.k===C.k).length);S.hist.push(row);if(S.hist.length>400)S.hist.splice(0,S.hist.length-400);
   const tot=adults();for(const n of[50,100,200,300]){if(tot>=n&&!S.flags['p'+n]){S.flags['p'+n]=1;logE(n+' workers','The farm is filling up. Each nest grows with its colony: excavated area tracks the number of workers, as in real nest casts.',null)}}}}
 function addBrood(k,st,x,y,age=0){const b={id:S.nid++,k,st,age,g:0,kf:rnd(.85,1.15),ch:-1,by:0,px:x,py:y,sz:rnd(.9,1.1)};const roy=royal(k);b.ch=chReady(roy)&&st===0&&queen(k)?.inR?roy.id:-1;
@@ -618,14 +687,14 @@ function layout(){layoutDirty=false;const groups=new Map();for(const b of S.broo
   l.forEach((b,i)=>{const sI=Math.floor(i/per)%spots.length,layer=Math.floor(i/(per*spots.length))+(i%per)*.5,c=spots[sI];b.px=c%W+.5+(hash2(b.id,1)-.5)*.6;b.py=(c/W|0)+.32+layer*.75;b.pz=(hash2(b.id,2)-.5)*2.2})}}
 
 /* ================= sim step ================= */
-function simStep(dt){S.t+=dt;
+function simStep(dt){S.t+=dt;updateEnv();weather(dt);
  for(let i=S.ants.length-1;i>=0;i--){const a=S.ants[i];if(a)stepAnt(a,dt)}
  for(const f of S.foods){if(f.fall>0)f.fall=Math.max(0,f.fall-dt*1.6)}
  for(let i=S.foods.length-1;i>=0;i--)if(S.foods[i].n<=0)S.foods.splice(i,1);
- simAcc.ca+=dt;if(simAcc.ca>.1){simAcc.ca=0;settle()}
+ simAcc.ca+=dt;if(simAcc.ca>.1){simAcc.ca=0;settle();waterStep()}
  simAcc.meet+=dt;if(simAcc.meet>.3){simAcc.meet=0;meetings();if(rival())recruit()}
  simAcc.ph+=dt;if(simAcc.ph>.5){simAcc.ph=0;for(let y=minBase-2;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;for(const T of TR)if(T[c]>0)T[c]=T[c]<.02?0:T[c]*.955}
-  for(let c=0;c<N;c++)if(alarm[c]>0)alarm[c]=alarm[c]<.05?0:alarm[c]*.82}
+  for(let c=0;c<N;c++)if(alarm[c]>0)alarm[c]=alarm[c]<.05?0:alarm[c]*.82;moistStep()}
  simAcc.stim+=dt;if(simAcc.stim>1){simAcc.stim=0;updStim()}
  simAcc.plan+=dt;if(simAcc.plan>2){simAcc.plan=0;for(const f of S.fronts)if(!f.done&&f.kind==='c'){const ch=chById(f.ch);if(ch&&ch.dug>=ch.total)frontDone(f)}for(const C of S.C)if(!C.dead)plan(C.k)}
  biology(dt)}
@@ -637,11 +706,11 @@ function mkColony(k,sp,ent,mode){const solo=mode!=='rival';const side=solo?(ent>
   mid:{x:clamp(ent+side*(solo?60:42),12,W-12)},pile:{x:clamp(ent+(solo?-side:side)*13,8,W-8)},
   col:{sugar:10,protein:6,seeds:SPECIES[sp].seeds?6:0,husk:0,refuse:0,pellets:0,eggAcc:0,feedT:k*1.2,flight:false,flights:0,starving:false},planIdx:0,area:0,depth:0,raid:null,dead:false,stats:{fights:0,wins:0,raids:0,stolen:0}}}
 function newColony(mode,spA,spB,seed){seed=seed??((Math.random()*2**31)|0);mode=mode||'solo';
- S={v:4,seed,mode,t:0,day:0,nid:1,ants:[],brood:[],foods:[],corpses:[],fronts:[],chambers:[],levels:[],C:[],flags:{},log:[],hist:[],autoFeed:true,moist:.5};
+ S={v:4,seed,mode,t:0,day:0,nid:1,ants:[],brood:[],foods:[],corpses:[],fronts:[],chambers:[],levels:[],C:[],flags:{},log:[],hist:[],autoFeed:true,moist:.5,seasons:true,daynight:true,wxAuto:true,soff:14,toff:8/24,lastSeason:null,wx:{rain:0,left:0,storm:false,kind:null,snow:0,melt:0,lastRain:-99}};
  const ents=genTerrain(seed,mode==='rival'?2:1);
  S.C.push(mkColony(0,spA||'lasius',ents[0],mode));if(mode==='rival')S.C.push(mkColony(1,spB||'tetra',ents[1],mode));
  mat.set(orig);loose.fill(0);for(const T of TR)T.fill(0);alarm.fill(0);digDay.fill(-1);digBy.fill(0);chMap.fill(0);cls.fill(255);fields.clear();antIdx.clear();broodIdx.clear();alarms=[];
- computeProfile();classify([]);
+ computeProfile();classify([]);initMoist();updateEnv();
  for(const C of S.C){const k=C.k,sp=SPECIES[C.sp],ent=C.ents[0].x,n=rival()?18:22;
   const q=spawnAnt(k,'Q',C.pile.x+(C.pile.x>ent?2:-2),0);q.age=rnd(300,600);q.bio.born=-q.age;
   for(let i=0;i<n;i++){const a=spawnAnt(k,'w',clamp(ent+rnd(-22,22),C.x0+2,C.x1-2),0);a.age=rnd(12,150);a.bio.born=-a.age}
@@ -653,20 +722,23 @@ function newColony(mode,spA,spB,seed){seed=seed??((Math.random()*2**31)|0);mode=
  layout();updStim();}
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
 const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
-const SKEY='sentinel-formicarium-v4',OLDKEY='sentinel-formicarium-v3';
-function save(){try{localStorage.setItem(SKEY,JSON.stringify({S,mat:b64(mat),loose:b64(loose),dig:b64(new Uint8Array(digDay.buffer)),by:b64(digBy)}))}catch(e){}}
+const SKEY='sentinel-formicarium-v5',V4KEY='sentinel-formicarium-v4',OLDKEY='sentinel-formicarium-v3';
+function save(){try{localStorage.setItem(SKEY,JSON.stringify({S,mat:b64(mat),loose:b64(loose),dig:b64(new Uint8Array(digDay.buffer)),by:b64(digBy),mo:b64(Uint8Array.from(M,v=>Math.min(255,v*255))),wt:b64(Uint8Array.from(WT,v=>Math.min(255,v*100)))}))}catch(e){}}
 function migrate(o){const C=mkColony(0,o.sp,o.ents[0].x,'solo');Object.assign(C,{ents:o.ents,mid:o.mid,pile:o.pile,planIdx:o.planIdx||0});Object.assign(C.col,o.col);
  const S2={v:4,seed:o.seed,mode:'solo',t:o.t,day:o.day,nid:o.nid,ants:o.ants,brood:o.brood,foods:o.foods,corpses:o.corpses,fronts:o.fronts,chambers:o.chambers,levels:o.levels,C:[C],flags:o.flags,log:o.log.map(l=>({...l,k:null})),hist:o.hist.map(h=>[h[0],h[1],h[2]]),autoFeed:o.autoFeed,moist:o.col.moist??.4};
  for(const a of S2.ants){a.k=0;a.fight=null;a.fcd=0;Object.assign(a.bio,{fights:0,wins:0,capt:null})}for(const b of S2.brood){b.k=0;b.kf=b.k_||b.kf||1}for(const x of[...S2.chambers,...S2.fronts,...S2.levels,...S2.corpses])x.k=0;
  for(const b of o.brood)b.kf=typeof b.kf==='number'?b.kf:1;return S2}
-function load(){try{let j=JSON.parse(localStorage.getItem(SKEY)||'null'),old=false;
+function load(){try{let j=JSON.parse(localStorage.getItem(SKEY)||'null'),old=false;if(!j){j=JSON.parse(localStorage.getItem(V4KEY)||'null');if(j)old=true}
   if(!j){j=JSON.parse(localStorage.getItem(OLDKEY)||'null');if(!j||!j.S||!SPECIES[j.S.sp])return false;old=true;const ks=j.S.brood.map(b=>b.k);j.S=migrate(j.S);j.S.brood.forEach((b,i)=>{b.kf=typeof ks[i]==='number'?ks[i]:1})}
   if(!j.S||!j.S.C||!j.S.C.every(C=>SPECIES[C.sp]))return false;
   S=j.S;genTerrain(S.seed,S.mode==='rival'?2:1);mat.set(unb64(j.mat));loose.set(unb64(j.loose));digDay.set(new Float32Array(unb64(j.dig).buffer));
   if(j.by)digBy.set(unb64(j.by));else{digBy.fill(0);for(let c=0;c<N;c++)if(digDay[c]>=0)digBy[c]=1}
   for(const T of TR)T.fill(0);alarm.fill(0);alarms=[];chMap.fill(0);cls.fill(255);fields.clear();antIdx.clear();broodIdx.clear();for(const a of S.ants)antIdx.set(a.id,a);for(const b of S.brood)broodIdx.set(b.id,b);
   for(const a of S.ants){if(a.fight&&!antIdx.has(a.fight.o))a.fight=null}
-  for(const ch of S.chambers)assignCh(ch);computeProfile();classify([]);layout();updStim();if(old)save();return true}catch(e){console.warn('load failed',e);return false}}
+  if(S.seasons===undefined){Object.assign(S,{seasons:true,daynight:true,wxAuto:true,soff:14-(S.day%YEAR),toff:8/24-(S.day%1),lastSeason:null,wx:{rain:0,left:0,storm:false,kind:null,snow:0,melt:0,lastRain:-99}})}
+  for(const ch of S.chambers)assignCh(ch);computeProfile();classify([]);
+  if(j.mo){const a=unb64(j.mo),b=unb64(j.wt);for(let c=0;c<N;c++){M[c]=a[c]/255;WT[c]=b[c]/100}inW.fill(0);wl=[];for(let c=0;c<N;c++)if(WT[c]>0)markW(c)}else initMoist();
+  updateEnv();layout();updStim();if(old)save();return true}catch(e){console.warn('load failed',e);return false}}
 
 /* ================= renderer ================= */
 const lmsg=t=>{const e=$('#lmsg');if(e)e.textContent=t};
@@ -680,7 +752,8 @@ async function initRender(){
  const camera=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,1,4000);
  try{const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.42}catch(e){console.warn(e)}
  // lights
- scene.add(new THREE.HemisphereLight(0xffe6c8,0x2a1a10,.75));
+ const hemi=new THREE.HemisphereLight(0xffe6c8,0x2a1a10,.75);scene.add(hemi);
+ const lamp=new THREE.PointLight(0xffc690,0,0,0);lamp.position.set(W/2-40,H+40,140);scene.add(lamp);
  const sun=new THREE.DirectionalLight(0xffe2bd,2.6);sun.position.set(W/2-150,H+190,260);sun.target.position.set(W/2,H/2,0);scene.add(sun,sun.target);
  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-185,right:185,top:150,bottom:-150,near:10,far:900});sun.shadow.bias=-.0006;sun.shadow.normalBias=.35;
  const rim=new THREE.DirectionalLight(0x9db8ff,.45);rim.position.set(W+160,H+60,-120);scene.add(rim);
@@ -754,7 +827,9 @@ async function initRender(){
    if((x1-x0)*(y1-y0)<6000)geoRegion(x0,y0,x1,y1);else{for(const c of changed)geoRegion(c%W,c/W|0,c%W,c/W|0)}}
   colTex.needsUpdate=true;if(sky)rebuildIndex(soilGeo,k=>k!==0);if(castOn){rebuildIndex(castGeo,k=>k===1);castColors()}}
  // materials
- const soilMat=new THREE.MeshStandardMaterial({map:colTex,normalMap:normTex,normalScale:new THREE.Vector2(.9,.9),roughness:.93,metalness:0,alphaTest:.5});
+ const moistTex=new THREE.DataTexture(new Uint8Array(N*4),W,H,THREE.RGBAFormat);moistTex.magFilter=moistTex.minFilter=THREE.LinearFilter;
+ const soilMat=new THREE.MeshStandardNodeMaterial({normalMap:normTex,normalScale:new THREE.Vector2(.9,.9),roughness:.93,metalness:0,alphaTest:.5});
+ {const tc=texture(colTex),mo=texture(moistTex).r;soilMat.colorNode=vec4(tc.rgb.mul(mix(float(1),float(.56),mo)),tc.a);soilMat.roughnessNode=mix(float(.93),float(.48),mo)}
  const soilMesh=new THREE.Mesh(soilGeo,soilMat);soilMesh.castShadow=soilMesh.receiveShadow=true;scene.add(soilMesh);
  const castMat=new THREE.MeshPhysicalMaterial({map:castTex,metalness:1,roughness:.24,clearcoat:.4,alphaTest:.5,envMapIntensity:1.6});
  const castMesh=new THREE.Mesh(castGeo,castMat);castMesh.visible=false;castMesh.castShadow=castMesh.receiveShadow=true;scene.add(castMesh);
@@ -777,6 +852,33 @@ async function initRender(){
   function pickC(){return['rgba(255,196,120,','rgba(255,160,90,','rgba(190,210,255,','rgba(255,225,170,'][Math.random()*4|0]}
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t})();
  const back=new THREE.Mesh(new THREE.PlaneGeometry(2600,1300),new THREE.MeshBasicMaterial({map:bokeh}));back.position.set(W/2,H/2+120,-700);scene.add(back);
+ /* ---- water, rain, snow ---- */
+ const waterTex=new THREE.DataTexture(new Uint8Array(N*4),W,H,THREE.RGBAFormat);waterTex.magFilter=waterTex.minFilter=THREE.LinearFilter;
+ const waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({color:0x76877c,transparent:true,alphaMap:waterTex,roughness:.04,metalness:.25,depthWrite:false,envMapIntensity:1.4}));
+ waterMesh.position.set(W/2,H/2,-.85);waterMesh.renderOrder=3;waterMesh.visible=false;scene.add(waterMesh);
+ const rainIM=new THREE.InstancedMesh(new THREE.BoxGeometry(.07,2.6,.07),new THREE.MeshBasicMaterial({color:0xc3d7e3,transparent:true,opacity:.5,depthWrite:false}),420);
+ const flakeIM=new THREE.InstancedMesh(new THREE.SphereGeometry(.3,6,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthWrite:false}),420);
+ const snowIM=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,6),new THREE.MeshStandardMaterial({color:0xf3f6fa,roughness:.9}),240);snowIM.receiveShadow=true;
+ for(const im of[rainIM,flakeIM,snowIM]){im.frustumCulled=false;im.count=0;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(im)}
+ const PR=[];for(let i=0;i<420;i++)PR.push({x:rnd(0,W),y:rnd(0,H+30),z:rnd(-DEPTH+.4,-.4),v:rnd(.85,1.15)});const M4=new THREE.Matrix4();
+ function precip(dt){const wx=S.wx,on=wx.rain>0&&!castOn,snow=wx.kind==='snow'&&env.ts<1.5,n=on?Math.round(420*wx.rain):0;let nr=0,nf=0;
+  for(let i=0;i<n;i++){const p=PR[i];if(snow){p.y-=dt*13*p.v;p.x+=Math.sin(clock*1.3+i)*dt*3}else{p.y-=dt*150*p.v;p.x+=dt*(wx.storm?16:3)}
+   if(p.x<0)p.x+=W;if(p.x>W)p.x-=W;if(p.y<top[clamp(p.x|0,0,W-1)]+1){p.y=H+rnd(0,25);p.x=rnd(0,W)}
+   M4.makeTranslation(p.x,p.y,p.z);if(snow)flakeIM.setMatrixAt(nf++,M4);else rainIM.setMatrixAt(nr++,M4)}
+  rainIM.count=nr;flakeIM.count=nf;rainIM.instanceMatrix.needsUpdate=flakeIM.instanceMatrix.needsUpdate=true;
+  let k=0;if(wx.snow>.02&&!castOn){for(let x=1;x<W-1&&k<240;x+=1.15){const xi=x|0,h=wx.snow*1.7*(.75+hash2(xi,7)*.5);M4.makeScale(1.05,h,DEPTH*.6);M4.setPosition(x,top[xi]+1-.15,-DEPTH/2);snowIM.setMatrixAt(k++,M4)}}
+  snowIM.count=k;snowIM.instanceMatrix.needsUpdate=true}
+ function envTex(){const md=moistTex.image.data,wd=waterTex.image.data;let any=0;
+  for(let c=0;c<N;c++){md[c*4]=mat[c]?sstep(.18,.85,M[c])*255:0;const w=WT[c],a=w>(cls[c]===0?.14:.04)?Math.min(1,w*1.25)*205:0;wd[c*4]=wd[c*4+1]=wd[c*4+2]=a;if(a)any=1}
+  moistTex.needsUpdate=true;waterTex.needsUpdate=true;waterMesh.visible=!!any&&!castOn}
+ /* ---- day, night and lightning ---- */
+ const sunWarm=new THREE.Color(0xff9a52),sunDay=new THREE.Color(0xffefd8),nightBack=new THREE.Color(0x27304a),winterBack=new THREE.Color(0xc7d4e6),stormBack=new THREE.Color(0x6b7280);let flash=0;
+ function lighting(dt){const d=env.day,h=env.hour,el=S.daynight?Math.sin(Math.PI*(h-6)/12):.9,az=S.daynight?clamp((h-12)/6,-1.2,1.2):-.55;
+  sun.position.set(W/2-az*175,H/2+40+Math.max(.12,el)*190,240);sun.color.copy(sunDay).lerp(sunWarm,clamp(1-el*1.8,0,1)*.85);
+  sun.intensity=(el>0?.35+2.3*Math.pow(el,.6):0)*(S.wx.rain>0?.45:1);rim.intensity=.45+(1-d)*.55;lamp.intensity=(1-d)*1.1;
+  if(S.wx.storm&&Math.random()<dt*.22){flash=1;sndThunder(rnd(.5,2.4))}flash=Math.max(0,flash-dt*5);
+  hemi.intensity=.28+.47*d+flash*3;scene.environmentIntensity=.14+.28*d;renderer.toneMappingExposure=1.05+(1-d)*.28;
+  const bc=back.material.color.setRGB(1,1,1);bc.lerp(nightBack,(1-d)*.8);if(env.winter)bc.lerp(winterBack,.25);if(S.wx.rain>0)bc.lerp(stormBack,S.wx.rain*.45);if(flash>0)bc.lerp(new THREE.Color(1,1,1),flash)}
 
  /* ---- instanced meshes ---- */
  const sphG=new THREE.SphereGeometry(1,16,12),segG=new THREE.CylinderGeometry(.72,1,1,7,1);segG.translate(0,.5,0);segG.rotateZ(-Math.PI/2);
@@ -972,7 +1074,7 @@ async function initRender(){
 
  /* ---- cast ---- */
  function setCast(v){castOn=v;$('#castBtn').setAttribute('aria-pressed',v);$('#castBtn').textContent=v?'Back to the living farm':'Pour the cast';$('#castUI').hidden=!v;$('#castMode').hidden=!rival();$('#playCast').hidden=!v;
-  soilMesh.visible=!v;castMesh.visible=v;glassF.visible=glassB.visible=!v;if(v){let x0=W,x1=0,y0=H,y1=0;for(let c=0;c<N;c++)if(digDay[c]>=0&&!mat[c]){const x=c%W,y=c/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  soilMesh.visible=!v;castMesh.visible=v;waterMesh.visible=false;glassF.visible=glassB.visible=!v;if(v){let x0=W,x1=0,y0=H,y1=0;for(let c=0;c<N;c++)if(digDay[c]>=0&&!mat[c]){const x=c%W,y=c/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
    if(x1>x0){const cx=(x0+x1)/2,cy=(y0+y1)/2,tn=Math.tan(THREE.MathUtils.degToRad(15)),asp=(innerWidth-panelW)/innerHeight,dd=Math.max((y1-y0+30)/2/tn,(x1-x0+30)/2/(tn*asp),60);controls.target.set(cx,cy,0);camera.position.set(cx+dd*.28,cy+dd*.12,dd*.95);controls.update()}
    for(const at of[castGeo.attributes.position,castGeo.attributes.normal]){at.clearUpdateRanges();at.needsUpdate=true}castT=+$('#replay').value/1000;rebuildIndex(castGeo,k=>k===1);castColors();
    if(!S.flags.cast){S.flags.cast=1;logE('Nest cast poured','Gold marks the oldest diggings, blue the newest. Real casts show the same rule: chambers are bigger near the surface and shafts link them vertically.')}}}
@@ -980,17 +1082,67 @@ async function initRender(){
  $('#castBtn').onclick=()=>setCast(!castOn);$('#castMode').onclick=e=>{castByCol=!castByCol;e.target.setAttribute('aria-pressed',castByCol);$('.ramp').classList.toggle('bycol',castByCol);castColors()};
  $('#replay').oninput=e=>{castT=+e.target.value/1000;$('#replayLbl').textContent=castT>=.999?'today':'day '+Math.floor(castT*S.day);castColors()};
  $('#playCast').onclick=()=>{playing=performance.now()};
- R={soil,frame,pher,labels,inspector,fit,resetView,setCast,select,setTool,deselect:()=>{$('#iClose').onclick()},sel:0,
+ R={soil,frame,pher,labels,inspector,fit,resetView,setCast,select,setTool,envTex,deselect:()=>{$('#iClose').onclick()},sel:0,
   render(t,dt){
    if(playing){const k=Math.min(1,(performance.now()-playing)/9000);castT=k;$('#replay').value=k*1000;$('#replayLbl').textContent=k>=.999?'today':'day '+Math.floor(k*S.day);castColors();if(k>=1)playing=0}
    frame(t,dt);
-   soilMat.color.setScalar(1-.14*S.moist);
+   lighting(dt);precip(dt);
    if(follow){const a=antIdx.get(sel);if(a){const tx=a.st==='fly'?a.x:a.x+a.ox,ty=a.st==='fly'?a.y:a.y+a.oy;const d=new THREE.Vector3(tx-controls.target.x,ty-controls.target.y,0).multiplyScalar(Math.min(1,dt*4));controls.target.add(d);camera.position.add(d)}else setFollow(false)}
    controls.update();
    if(dofOn&&pipe){const fd=camera.position.distanceTo(controls.target);uF.value=fd;uR.value=Math.max(10,fd*.22);try{pipe.render()}catch(e){console.warn(e);dofOn=false}}else renderer.render(scene,camera)},
   set pherOn(v){pherMesh.visible=v},get pherOn(){return pherMesh.visible},set labOn(v){labOn=v},set dofOn(v){dofOn=v&&!!pipe},
   get castOn(){return castOn},renderer,camera,controls,scene};
  return R}
+
+/* ================= soundtrack (generative Web Audio score) ================= */
+const Snd={ctx:null,music:false,nature:false,vol:.6};
+const hz=m=>440*Math.pow(2,(m-69)/12);
+const PROG=[{key:62,ch:[[0,4,7,11],[9,12,16,19],[5,9,12,16],[7,11,14,17],[4,7,11,14],[5,9,12,16]]},{key:57,ch:[[0,4,7,11,14],[2,6,9,13],[9,12,16,19],[4,7,11,14],[5,9,12,16],[2,6,9,14]]},
+ {key:62,ch:[[0,3,7,10],[-2,2,5,9],[5,9,12,15],[3,7,10,14],[0,3,7,10],[-4,0,3,7]]},{key:59,ch:[[0,3,7,10],[-4,0,3,7],[-7,-3,0,3],[-2,2,5,9]]}];
+function sndInit(){if(Snd.ctx)return true;try{const C=new(window.AudioContext||window.webkitAudioContext)();Snd.ctx=C;
+ Snd.master=C.createGain();Snd.master.gain.value=Snd.vol*.85;const comp=C.createDynamicsCompressor();Snd.master.connect(comp).connect(C.destination);
+ const len=C.sampleRate*3.4|0,ir=C.createBuffer(2,len,C.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.7)}
+ Snd.rev=C.createConvolver();Snd.rev.buffer=ir;const rg=C.createGain();rg.gain.value=.6;Snd.rev.connect(rg).connect(Snd.master);
+ Snd.mus=C.createGain();Snd.mus.gain.value=0;Snd.mus.connect(Snd.master);Snd.mus.connect(Snd.rev);
+ Snd.nat=C.createGain();Snd.nat.gain.value=0;Snd.nat.connect(Snd.master);const nr=C.createGain();nr.gain.value=.25;Snd.nat.connect(nr).connect(Snd.rev);
+ const nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;Snd.noise=nb;
+ const bed=(type,f,q)=>{const sr=C.createBufferSource();sr.buffer=nb;sr.loop=true;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=C.createGain();g.gain.value=0;sr.connect(fl).connect(g).connect(Snd.nat);sr.start();return{g,f:fl}};
+ Snd.rain=bed('lowpass',3000,.5);Snd.wind=bed('bandpass',420,.7);Snd.drone=null;
+ Snd.chordT=0;Snd.next=0;Snd.ci=0;Snd.bird=0;Snd.crk=0;Snd.cur=PROG[0].ch[0];setInterval(sndTick,110);return true}catch(e){console.warn(e);return false}}
+function mood(){return{s:S&&S.seasons?env.season:1,night:env.day<.3,storm:!!(S&&S.wx.storm),winter:!!env.winter}}
+function voice(m,t0,dur,g,type,cut){const C=Snd.ctx,o=C.createOscillator(),o2=C.createOscillator(),f=C.createBiquadFilter(),e=C.createGain();
+ o.type=type;o2.type='triangle';o.frequency.value=hz(m);o2.frequency.value=hz(m)*1.004;o.detune.value=rnd(-6,6);f.type='lowpass';f.frequency.value=cut;f.Q.value=.4;
+ e.gain.setValueAtTime(0,t0);e.gain.linearRampToValueAtTime(g,t0+Math.min(3.6,dur*.35));e.gain.setValueAtTime(g,t0+dur*.7);e.gain.linearRampToValueAtTime(0,t0+dur+3.5);
+ o.connect(f);o2.connect(f);f.connect(e).connect(Snd.mus);o.start(t0);o2.start(t0);o.stop(t0+dur+3.8);o2.stop(t0+dur+3.8)}
+function bell(m,t,g){const C=Snd.ctx,o=C.createOscillator(),o2=C.createOscillator(),e=C.createGain(),e2=C.createGain(),pn=C.createStereoPanner();o.type='sine';o2.type='sine';o.frequency.value=hz(m);o2.frequency.value=hz(m)*2.756;
+ e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.012);e.gain.exponentialRampToValueAtTime(.0001,t+3.2);e2.gain.setValueAtTime(g*.22,t);e2.gain.exponentialRampToValueAtTime(.0001,t+.9);pn.pan.value=rnd(-.5,.5);
+ o.connect(e).connect(pn);o2.connect(e2).connect(pn);pn.connect(Snd.mus);o.start(t);o2.start(t);o.stop(t+3.3);o2.stop(t+1)}
+function chord(t0){const md=mood(),P=PROG[md.s],ch=P.ch[Snd.ci++%P.ch.length],dur=md.night?13:md.winter?12:9.5;Snd.cur=ch;Snd.key=P.key;
+ const cut=(md.night?650:1050)+(md.s===1?250:0)-(md.winter?200:0);
+ ch.forEach((iv,i)=>voice(P.key+iv-12+(i>2?12:0),t0+i*.12,dur,md.storm?.022:.03,md.winter?'triangle':'sawtooth',cut));
+ voice(P.key+ch[0]-24,t0,dur,.05,'sine',400);
+ if(md.storm){voice(P.key+ch[0]-36,t0,dur,.05,'sawtooth',180)}
+ Snd.chordT=t0+dur}
+function melody(t){const md=mood();Snd.next=t+rnd(1.3,3.6)*(md.night?1.7:1)*(md.winter?1.5:1)*(md.storm?1.6:1);if(Math.random()<.22)return;
+ const ch=Snd.cur,k=Snd.key,pick=()=>k+ch[Math.random()*ch.length|0]+(Math.random()<.6?12:24);
+ if(!md.night&&!md.winter&&md.s<2&&Math.random()<.14){const b=pick()-12;[0,4,7,12].forEach((iv,i)=>bell(b+iv,t+i*.17,.05));return}
+ bell(pick(),t,md.night?.055:.075)}
+function chirp(t){const C=Snd.ctx,n=2+Math.random()*4|0,f0=rnd(2400,4600),pn=C.createStereoPanner();pn.pan.value=rnd(-.9,.9);pn.connect(Snd.nat);
+ for(let i=0;i<n;i++){const o=C.createOscillator(),e=C.createGain(),st=t+i*rnd(.08,.16);o.type='sine';o.frequency.setValueAtTime(f0*rnd(.9,1.1),st);o.frequency.exponentialRampToValueAtTime(f0*rnd(1.2,1.6),st+.06);
+  e.gain.setValueAtTime(0,st);e.gain.linearRampToValueAtTime(.05,st+.01);e.gain.exponentialRampToValueAtTime(.0001,st+.09);o.connect(e).connect(pn);o.start(st);o.stop(st+.1)}}
+function cricket(t){const C=Snd.ctx,pn=C.createStereoPanner();pn.pan.value=rnd(-.8,.8);pn.connect(Snd.nat);const f=rnd(4300,4900);
+ for(let i=0;i<3;i++){const o=C.createOscillator(),e=C.createGain(),st=t+i*.045;o.frequency.value=f;e.gain.setValueAtTime(0,st);e.gain.linearRampToValueAtTime(.018,st+.008);e.gain.linearRampToValueAtTime(0,st+.03);o.connect(e).connect(pn);o.start(st);o.stop(st+.04)}}
+function sndThunder(delay){if(!Snd.ctx||!Snd.nature||Snd.ctx.state!=='running')return;const C=Snd.ctx,t=C.currentTime+delay,s=C.createBufferSource(),f=C.createBiquadFilter(),e=C.createGain();
+ s.buffer=Snd.noise;f.type='lowpass';f.frequency.setValueAtTime(260,t);f.frequency.exponentialRampToValueAtTime(55,t+3.5);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.5,t+.25);e.gain.exponentialRampToValueAtTime(.001,t+4.2);
+ s.connect(f).connect(e).connect(Snd.nat);s.start(t);s.stop(t+4.5)}
+function sndTick(){const C=Snd.ctx;if(!C||C.state!=='running'||!S)return;const t=C.currentTime,md=mood(),wx=S.wx;
+ Snd.mus.gain.setTargetAtTime(Snd.music?.55:0,t,.9);Snd.nat.gain.setTargetAtTime(Snd.nature?.8:0,t,.9);
+ const liquid=wx.rain>0&&env.ts>1.5;Snd.rain.g.gain.setTargetAtTime(liquid?wx.rain*.32:0,t,1.2);Snd.rain.f.frequency.setTargetAtTime(wx.storm?1700:3200,t,1);
+ const windy=(md.winter?.55:.08)+(wx.storm?.5:0)+(wx.kind==='snow'&&wx.rain?.35:0);Snd.wind.g.gain.setTargetAtTime(windy*.22,t,2);Snd.wind.f.frequency.setTargetAtTime(320+Math.sin(t*.11)*160+220*windy,t,1.6);
+ if(Snd.music){if(t>=Snd.chordT-.4)chord(Math.max(t+.05,Snd.chordT));if(t>=Snd.next)melody(t+.05)}
+ if(Snd.nature&&!liquid){if(!md.night&&!md.winter&&md.s<=2&&t>=Snd.bird){Snd.bird=t+rnd(1.2,5)*(md.s===2?2.5:1);chirp(t+.05)}
+  if(md.night&&(md.s===1||md.s===2)&&t>=Snd.crk){Snd.crk=t+rnd(.35,.9);cricket(t+.05)}}}
+function sndSet(kind,on){if(on&&!sndInit())return false;Snd[kind]=on;if(Snd.ctx){Snd.ctx.resume().catch(()=>{});if(on&&kind==='music'){Snd.chordT=Snd.ctx.currentTime+.1;Snd.next=Snd.ctx.currentTime+2}}return true}
 
 /* ================= UI ================= */
 const SPEEDS=[0,1,3,10,30,60];let speed=3;const ui={mode:'solo',a:'lasius',b:'tetra',focus:'a'};let censusK=0;
@@ -1003,11 +1155,21 @@ function uiRefresh(){document.querySelectorAll('#modeSeg button').forEach(b=>b.s
 function buildUI(){ui.mode=S.mode;ui.a=S.C[0].sp;ui.b=S.C[1]?.sp||'tetra';
  document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{ui.mode=b.dataset.mode;uiRefresh()});uiRefresh();
  let armed=0;$('#newCol').onclick=()=>{if(performance.now()-armed>6000){armed=performance.now();$("#newCol").textContent="Tap again to replace the current farm";return}armed=0;
-  R.deselect();if(R.castOn)R.setCast(false);newColony(ui.mode,ui.a,ui.b);refreshWorld(true);R.resetView(false);buildUI();journal();census();save()};
+  R.deselect();if(R.castOn)R.setCast(false);newColony(ui.mode,ui.a,ui.b);refreshWorld(true);R.resetView(false);buildUI();journal();census();R.syncWx?.();save()};
  $('#speeds').innerHTML=SPEEDS.map(v=>`<button data-v="${v}" aria-pressed="${v===speed}">${v?v+'×':'Pause'}</button>`).join('');
  document.querySelectorAll('#speeds button').forEach(b=>b.onclick=()=>{speed=+b.dataset.v;document.querySelectorAll('#speeds button').forEach(x=>x.setAttribute('aria-pressed',x===b));dayLen()});
  dayLen();$('#autoFeed').checked=S.autoFeed;
  $('#spLine').innerHTML=rival()?`<i>${spOf(0).sci}</i> <span class="vsw">vs</span> <i>${spOf(1).sci}</i>`:`<i>${spOf(0).sci}</i> · ${spOf(0).name}`}
+const SC=['#8fc06a','#e7b54a','#cf7a40','#9fc4de'];
+function wheel(){const el=$('#wheel');if(!el.firstChild){let h='';for(let i=0;i<4;i++){const a0=i/4*6.283-1.571,a1=(i+1)/4*6.283-1.571,r=44,ri=30;const p=(a,rr)=>`${50+Math.cos(a)*rr} ${50+Math.sin(a)*rr}`;
+  h+=`<path d="M${p(a0,r)} A${r} ${r} 0 0 1 ${p(a1,r)} L${p(a1,ri)} A${ri} ${ri} 0 0 0 ${p(a0,ri)}Z" fill="${SC[i]}" opacity=".85"/>`}
+  el.innerHTML=h+'<line id="wPtr" x1="50" y1="50" x2="50" y2="8" stroke="#f3e9dc" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="5" fill="#f3e9dc"/>'}
+ const a=S.seasons?doy()/YEAR*360:120;$('#wPtr').setAttribute('transform',`rotate(${a} 50 50)`);$('#wheel').style.opacity=S.seasons?1:.4}
+function hudInfo(){const h=env.hour,hh=String(Math.floor(h)).padStart(2,'0'),mm=String(Math.floor((h%1)*60)).padStart(2,'0'),wx=S.wx;
+ const cond=wx.rain>0?(wx.kind==='snow'&&env.ts<1.5?'Snow':wx.storm?'Thunderstorm':'Rain'):env.winter?'Hibernating':env.day<.15?'Night':'Clear';
+ $('#dayPill').textContent=`Day ${Math.floor(S.day)} · ${S.seasons?SEASONS[env.season]+' · ':''}${hh}:${mm}`;$('#wxPill').textContent=`${Math.round(env.ts)} °C · ${cond}`;
+ const d=doy(),yr=Math.floor((S.day+S.soff)/YEAR)+1;let mo=0,n=0;for(let c=0;c<N;c++)if(mat[c]&&mat[c]!==ROCK){mo+=M[c];n++}
+ $('#wxText').innerHTML=(S.seasons?`<b>${SEASONS[env.season]}</b>, day ${Math.floor(d%24)+1} of 24 · year ${yr}<br>`:'<b>Endless summer</b><br>')+`${hh}:${mm} · surface ${Math.round(env.ts)} °C · nest ${Math.round(env.td)} °C<br>Soil moisture ${Math.round(mo/n*100)}%${wx.snow>.05?' · snow cover':''}${env.winter?' · colony hibernating':''}`;wheel()}
 function dayLen(){$('#dayLen').textContent=speed?`One colony day passes every ${(DAY/speed).toFixed(DAY/speed<10?1:0)} seconds. At 1× ants move at their real walking speed.`:'Paused. The ants are frozen mid-step.'}
 function journal(){$('#journal').innerHTML=S.log.map(l=>`<li${l.k!=null?` class="k${l.k}"`:''}><b><em>Day ${l.d}</em>${l.t}</b>${l.x}</li>`).join('')}
 function census(){const rv=rival(),order=['nurse','dig','forage','attend','mill','midden','guard','defend','raid','rest'];let h='';
@@ -1026,7 +1188,7 @@ function census(){const rv=rival(),order=['nurse','dig','forage','attend','mill'
   <div><b>${C.col.sugar.toFixed(1)} · ${C.col.protein.toFixed(1)}</b><span>sugar · protein stores</span></div><div><b>${sp.seeds?C.col.seeds:C.col.pellets}</b><span>${sp.seeds?'seeds in granary':'grains moved'}</span></div>
   <div><b>${(C.area/100).toFixed(1)} cm²</b><span>nest dug · ${C.depth} mm deep</span></div><div><b>${X.ch}${X.al?' · '+X.al:''}</b><span>chambers${X.al?' · alates':''}</span></div></div>`}
  $('#census').innerHTML=h;document.querySelectorAll('.ctab button').forEach(b=>b.onclick=()=>{censusK=+b.dataset.k;census()});
- $('#dayPill').textContent=`Day ${Math.floor(S.day)}`;$('#popPill').textContent=`${S.ants.length} ants · ${S.brood.length} brood`;
+$('#popPill').textContent=`${S.ants.length} ants · ${S.brood.length} brood`;
  const cv=$('#spark'),g=cv.getContext('2d'),Wd=cv.width,Hd=cv.height;g.clearRect(0,0,Wd,Hd);const hs=S.hist;
  $('#sparkL').innerHTML=rv?`<span><i style="background:${CTAG[0].hex}"></i>West adults</span><span><i style="background:${CTAG[1].hex}"></i>East adults</span>`:`<span><i style="background:var(--acc)"></i>adults</span><span><i style="background:#efe6d6"></i>brood</span>`;
  if(hs.length>1){const lines=rv?[[1,CTAG[0].hex],[3,CTAG[1].hex]]:[[2,'#efe6d6'],[1,'#e8a066']];const mx=Math.max(10,...hs.map(p=>Math.max(...lines.map(l=>p[l[0]]||0))));
@@ -1037,7 +1199,7 @@ function census(){const rv=rival(),order=['nurse','dig','forage','attend','mill'
 async function boot(){
  if(!load())newColony('solo','lasius');
  try{await initRender()}catch(e){console.error(e);lmsg('This browser could not start WebGPU or WebGL 2. Try a recent Chrome, Edge, Safari or Firefox.');return}
- R.journal=journal;lmsg('Settling the colony…');refreshWorld(true);buildUI();journal();census();
+ R.journal=journal;lmsg('Settling the colony…');updateEnv();refreshWorld(true);buildUI();journal();census();R.envTex();hudInfo();
  const togglePanel=v=>{const p=$('#panel');p.classList.toggle('hide',v===undefined?undefined:!v);$('#ptoggle').setAttribute('aria-expanded',!p.classList.contains('hide'));R.fit()};
  const setClean=v=>{document.body.classList.toggle('clean',v);$('#uiBack').hidden=!v;R.fit()};
  $('#ptoggle').onclick=()=>togglePanel(true);$('#pclose').onclick=()=>togglePanel(false);$('#hideUI').onclick=()=>setClean(true);$('#uiBack').onclick=()=>setClean(false);
@@ -1045,8 +1207,14 @@ async function boot(){
   if(e.key==='Escape'&&!$('#insp').hidden)$('#iClose').click()});
  if(innerWidth<=700){$('#panel').classList.add('hide');$('#ptoggle').setAttribute('aria-expanded','false');R.fit();R.resetView()}
  document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>R.setTool(b.getAttribute('aria-pressed')==='true'?null:b.dataset.tool));
- $('#mist').onclick=()=>{S.moist=1;logE('Soil misted','Damp soil holds its shape and is far easier to dig. Ants dig faster for a few days and the sand darkens.')};
+ $('#mist').onclick=()=>{mistSoil();logE('Soil misted','Damp soil holds its shape and is far easier to dig. Ants dig faster for a few days and the sand darkens.')};
  $('#autoFeed').onchange=e=>{S.autoFeed=e.target.checked};
+ $('#wxRain').onclick=()=>startWx('rain');$('#wxStorm').onclick=()=>startWx('storm');$('#wxSkip').onclick=()=>{skipSeason();hudInfo()};
+ const syncWx=()=>{$('#tSeasons').checked=S.seasons;$('#tDay').checked=S.daynight;$('#tWx').checked=S.wxAuto};syncWx();R.syncWx=syncWx;
+ $('#tSeasons').onchange=e=>{S.seasons=e.target.checked;updateEnv();S.lastSeason=S.seasons?env.season:-1;hudInfo()};$('#tDay').onchange=e=>{S.daynight=e.target.checked;updateEnv();hudInfo()};$('#tWx').onchange=e=>{S.wxAuto=e.target.checked};
+ const sBtn=(id,kind)=>{$(id).onclick=()=>{const on=$(id).getAttribute('aria-pressed')!=='true';if(sndSet(kind,on))$(id).setAttribute('aria-pressed',on)}};sBtn('#sMusic','music');sBtn('#sNature','nature');
+ $('#sVol').oninput=e=>{Snd.vol=e.target.value/100;if(Snd.master)Snd.master.gain.setTargetAtTime(Snd.vol*.85,Snd.ctx.currentTime,.1)};
+ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;if(e.key==='m'||e.key==='M')$('#sMusic').click()});
  $('#tPher').onclick=e=>{R.pherOn=!R.pherOn;e.target.setAttribute('aria-pressed',R.pherOn);if(R.pherOn)R.pher()};
  $('#tLab').onclick=e=>{const v=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',v);R.labOn=v};
  $('#tDof').onclick=e=>{const v=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',v);R.dofOn=v};
@@ -1059,13 +1227,13 @@ async function boot(){
   if(pending.length&&now-lastRefresh>.18){lastRefresh=now;refreshWorld(false)}
   if(layoutDirty||now-hud>1)layout();
   R.render(S.t,dt);
-  if(now-hud>.33){hud=now;R.labels();if(R.sel)R.inspector()}
+  if(now-hud>.33){hud=now;R.labels();R.envTex();hudInfo();if(R.sel)R.inspector()}
   if(now-ph>.25&&R.pherOn){ph=now;R.pher()}
   if(now-sv>1.2){sv=now;census()}
   if(now-gc>10){gc=now;gcFields();save()}});
 }
 boot();
-window.__F={get S(){return S},simStep,refreshWorld,newColony,ff:(sec)=>{for(let t=0;t<sec;t+=DT){clock+=DT;simStep(DT);if(pending.length&&((t/DT)|0)%6===0)refreshWorld(false)}refreshWorld(false)},adults,rival:()=>{newColony('rival','lasius','tetra');refreshWorld(true)}};
+window.__F={get S(){return S},startWx,skipSeason,env,WT,M,simStep,refreshWorld,newColony,ff:(sec)=>{for(let t=0;t<sec;t+=DT){clock+=DT;simStep(DT);if(pending.length&&((t/DT)|0)%6===0)refreshWorld(false)}refreshWorld(false)},adults,rival:()=>{newColony('rival','lasius','tetra');refreshWorld(true)}};
 </script>
 </body>
 </html>

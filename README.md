@@ -24,6 +24,17 @@ Put two colonies in one farm, any pairing of the four species. Each digs its own
 - **Recovery:** a queen left without workers raises brood from her own reserves, as a founding queen does.
 - **Cast by colony:** the nest cast can be tinted by which colony dug each tunnel.
 
+## Seasons, weather and sound (v3)
+
+- **Calendar:** a 96-day year of four seasons with a full day and night cycle. Sunlight swings across the farm, dusk turns warm, and night falls under moonlight and a warm observation lamp.
+- **Temperature:** surface temperature follows the season and the hour, and deep soil stays buffered. Cold ants slow down, and brood develops faster in warm soil.
+- **Winter hibernation:** workers cluster in the deepest chambers with the queen and the brood. Egg laying stops, larvae overwinter, and the colony wakes in spring.
+- **Rain and soil moisture:** water soaks down through the soil as a visible dark wetting front, faster in sand and slower in clay. Damp soil is easier to dig, and colonies dig more after rain.
+- **Floods and brood rescue:** heavy storms run off into the entrances and fill the lowest tunnels first. Nurses carry brood up to the highest dry chamber; brood left in floodwater can drown.
+- **Snow:** snow cover builds on the surface in winter, insulates the soil and melts into it in spring.
+- **Nuptial flights:** these happen only on warm summer afternoons after rain.
+- **Soundtrack:** an original documentary-style score composed live with the Web Audio API. String pads, bass and celesta change key and pace with the season, the time of day and the weather. Optional nature sounds add birds, crickets, rain, wind and thunder that follows each lightning flash. Both are off by default and toggle in the notebook (**M** for music).
+
 ## Distinctive features
 
 - **Nest cast:** pour virtual aluminium into the tunnels, after Walter Tschinkel's casting method, and lift the sand away.
@@ -34,7 +45,8 @@ The farm saves in your browser's local storage and resumes when you return. Pres
 
 ## Versions
 
-- **v2 (current):** rival colonies, pavement ants, menu controls. Colonies saved by v1 are migrated automatically.
+- **v3 (current):** seasons, day and night, weather, floods and snow, generative soundtrack. Saved colonies from v1 and v2 carry over.
+- **v2 (archived):** rival colonies, pavement ants, menu controls. Still playable at [`/v2/`](https://jameskeithharwood.com/sentinel-formicarium/v2/).
 - **v1 (archived):** the original single-colony farm, still playable at [`/v1/`](https://jameskeithharwood.com/sentinel-formicarium/v1/).
 
 ## Tech
