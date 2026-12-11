@@ -12,7 +12,17 @@ A living 3D ant farm in the browser, built with three.js (WebGPU, with automatic
 - **Division of labour:** age polyethism (nurse, then digger, then forager) combined with a response-threshold model with reinforcement, so ants that do a job grow more likely to keep doing it.
 - **Brood:** eggs, larvae (fed protein) and pupae, sorted into piles by stage. *Lasius* pupae spin cocoons; harvester pupae stay naked and darken as they mature. New workers hatch pale (callow) and darken over several days.
 - **Behaviour:** pheromone trail recruitment, antennation, trophallaxis (mouth-to-mouth food sharing), carrying the dead to a refuse pile, seed milling into "ant bread", and resting reserves.
-- **Species:** *Lasius niger*, *Messor barbarus*, *Pogonomyrmex occidentalis*.
+- **Species:** *Lasius niger*, *Tetramorium immigrans* (pavement ant), *Messor barbarus*, *Pogonomyrmex occidentalis*.
+
+## Rival colonies (v2)
+
+Put two colonies in one farm, any pairing of the four species. Each digs its own nest within its territory; the open ground between them is contested.
+
+- **Recognition:** ants of different colonies grapple on contact, as real ants do when they smell foreign cuticular hydrocarbons. Pavement ants fight in long, mostly ritual tussles.
+- **Alarm pheromone:** fights mark the sand (red in pheromone view) and recruit nearby workers as defenders. Defenders on home ground fight harder.
+- **Raids:** a clearly stronger colony may send raiders into its rival's nest to carry off pupae. Stolen pupae hatch as loyal workers for their captors, as with slave-making *Formica*. Their biographies record where they came from.
+- **Recovery:** a queen left without workers raises brood from her own reserves, as a founding queen does.
+- **Cast by colony:** the nest cast can be tinted by which colony dug each tunnel.
 
 ## Distinctive features
 
@@ -20,7 +30,12 @@ A living 3D ant farm in the browser, built with three.js (WebGPU, with automatic
 - **Excavation chronology:** every grain records the day it was dug. The cast is tinted from gold (oldest) to blue (newest), and a replay slider re-grows the nest from day 0.
 - **Ant biographies:** tap any ant to read its life story: hatch day, sequence of jobs, pellets hauled, food delivered, brood moved and distance walked.
 
-The colony saves in your browser's local storage and resumes when you return.
+The farm saves in your browser's local storage and resumes when you return. Press **N** to toggle the notebook and **H** to hide all menus.
+
+## Versions
+
+- **v2 (current):** rival colonies, pavement ants, menu controls. Colonies saved by v1 are migrated automatically.
+- **v1 (archived):** the original single-colony farm, still playable at [`/v1/`](https://jameskeithharwood.com/sentinel-formicarium/v1/).
 
 ## Tech
 
